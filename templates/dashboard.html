@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard - TaskFlow{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="fw-bold mb-0">My Tasks</h3>
+    <a href="{{ url_for('add_task') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Add Task
+    </a>
+</div>
+
+<div class="row mb-4 g-3">
+    <div class="col-md-3 col-6">
+        <div class="card stat-card text-center border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="fw-bold mb-0">{{ stats.total }}</h2>
+                <small class="text-muted">Total Tasks</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card text-center border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="fw-bold mb-0 text-warning">{{ stats.pending }}</h2>
+                <small class="text-muted">Pending</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card text-center border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="fw-bold mb-0 text-info">{{ stats.in_progress }}</h2>
+                <small class="text-muted">In Progress</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card text-center border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="fw-bold mb-0 text-success">{{ stats.completed }}</h2>
+                <small class="text-muted">Completed</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" name="search" class="form-control" placeholder="Search tasks..." value="{{ search_query }}">
+            </div>
+            <div class="col-md-4">
+                <select name="status" class="form-select">
+                    <option value="All" {% if status_filter == 'All' %}selected{% endif %}>All Status</option>
+                    <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="In Progress" {% if status_filter == 'In Progress' %}selected{% endif %}>In Progress</option>
+                    <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-search"></i> Filter
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if tasks %}
+<div class="row g-3">
+    {% for task in tasks %}
+    <div class="col-md-6">
+        <div class="card task-card border-0 shadow-sm priority-{{ task.priority|lower }}">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <h5 class="card-title mb-1 {% if task.status == 'Completed' %}text-decoration-line-through text-muted{% endif %}">
+                        {{ task.title }}
+                    </h5>
+                    <span class="badge bg-{{ 'danger' if task.priority == 'High' else 'warning' if task.priority == 'Medium' else 'secondary' }}">
+                        {{ task.priority }}
+                    </span>
+                </div>
+                {% if task.description %}
+                <p class="card-text text-muted small">{{ task.description }}</p>
+                {% endif %}
+
+                {% if task.due_date %}
+                <p class="small mb-2 {% if task.due_date < today and task.status != 'Completed' %}text-danger fw-bold{% endif %}">
+                    <i class="bi bi-calendar-event"></i> Due: {{ task.due_date.strftime('%d %b %Y') }}
+                    {% if task.due_date < today and task.status != 'Completed' %} (Overdue){% endif %}
+                </p>
+                {% endif %}
+
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            {{ task.status }}
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('quick_status', task_id=task.id, status='Pending') }}">Pending</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('quick_status', task_id=task.id, status='In Progress') }}">In Progress</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('quick_status', task_id=task.id, status='Completed') }}">Completed</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <a href="{{ url_for('edit_task', task_id=task.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <a href="{{ url_for('delete_task', task_id=task.id) }}" class="btn btn-sm btn-outline-danger"
+                           onclick="return confirm('Delete this task?');">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-clipboard-x" style="font-size: 3rem; color: #ccc;"></i>
+    <p class="text-muted mt-3">No tasks found. Start by adding a new task!</p>
+</div>
+{% endif %}
+
+{% endblock %}
